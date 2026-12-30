@@ -11,10 +11,12 @@
      ?stop=build    stop the run on that screen (map, build, built, review, mission, event, debrief, picker, workshop, rocket)
      ?src=../../<other commit>/index.html   another copy of the game on the same site, to compare
      ?app=1         as the phone app shows it (no online entries, an ABOUT page)
-     ?bare=1&scale=3   only the frame, scaled up, for store pictures (press a key or wait: the run still plays)
+     ?bare=1&scale=3   only the frame, scaled up, for store pictures: with ?stop= the picture freezes there (?after=2000 waits
+                    first, ms), and the keys 1, 2, 3 jump down one window height, to take a tall picture in tiles
      It is a desktop browser in a small frame: it cannot show iOS Safari's own quirks. Try a real phone too. -->
 <style>
-  body { margin: 0; background: #333; color: #eee; font: 14px/1.4 monospace; }
+  body { margin: 0; background: #333; scrollbar-width: none; color: #eee; font: 14px/1.4 monospace; }
+  html { scrollbar-width: none; }
   #side { position: absolute; left: 0; top: 0; padding: 12px; box-sizing: border-box; }
   #box { position: absolute; top: 0; overflow: hidden; }
   iframe { border: 0; display: block; background: #0b0f16; transform-origin: 0 0; }
@@ -75,7 +77,7 @@
     [label, (page.scrollHeight / vh).toFixed(2), Math.max(0, page.scrollWidth - vw), small.join(", "), cut.join(", ")].forEach(function (t, i) {
       var c = document.createElement("td"); c.textContent = t; if ((i === 2 && +t > 0) || (i > 2 && t)) c.className = "bad"; row.appendChild(c); });
     document.getElementById("out").appendChild(row);
-    if (stop === label) { say("stopped on " + label); throw { stop: true }; }
+    if (stop === label) throw { stop: true, label: label };
   }
   function head(t) { return until(function () { var h = $(".screen-head h1"); return h && h.textContent.indexOf(t) >= 0; }, 25000, t); }
   async function beats() { for (var i = 0; i < 40; i++) { if ($('[data-key="offer-refuse"]')) await tap('[data-key="offer-refuse"]', true); else if ($(".intro")) { if (i === 0) measure("story"); await tap(".intro .btn.primary", true); } else return; await wait(150); } }
@@ -117,17 +119,27 @@
     },
     quick: async function () { await tap('.mode-card.quick .btn'); await wait(500); measure("quick menu"); await tap(".quick-menu .btn"); await wait(700); measure("quick job"); }
   };
+  async function freeze() {
+    await wait(+(q.get("after") || 0));
+    win().requestAnimationFrame = function () { return 0; };
+    var st = doc().createElement("style"); st.textContent = "*, *::before, *::after { animation-play-state: paused !important; transition: none !important; }"; doc().head.appendChild(st);
+    await wait(200);
+  }
+  function jump(e) { if (bare && /^[1-9]$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); window.scrollTo(0, (e.key - 1) * window.innerHeight); } }
+  window.addEventListener("keydown", jump, true);
   f.onload = async function () {
     f.onload = null;
     try {
-      var w = win(); w.addEventListener("error", function (e) { if (!/ResizeObserver loop/.test(e.message)) note("ERROR " + e.message); });
+      var w = win(); w.addEventListener("keydown", jump, true);
+      if (S > 1) Object.defineProperty(w, "devicePixelRatio", { value: S, configurable: true });   // the pictures are drawn as sharp as the type
+      w.addEventListener("error", function (e) { if (!/ResizeObserver loop/.test(e.message)) note("ERROR " + e.message); });
       var css = doc().createElement("style"); css.textContent = "*{scrollbar-width:none}"; doc().head.appendChild(css);   // a phone draws no scrollbars
       if (notch) { var st = doc().documentElement.style; st.setProperty("--safe-t", H > W ? "59px" : "0px"); st.setProperty("--safe-b", H > W ? "34px" : "21px"); if (W > H) { st.setProperty("--safe-l", "59px"); st.setProperty("--safe-r", "59px"); } }
       await until(function () { return $(".big-title") || $(".screen"); }, 10000, "the home page");
       if (!$(".big-title")) w.StarlineUI.home();
       await wait(1200); say("home"); measure("home");
       if (RUNS[run]) { say("running " + run); await RUNS[run](); say("finished " + run); }
-    } catch (e) { if (!e || !e.stop) { say("FAILED: " + (e && e.message || e)); } }
+    } catch (e) { if (e && e.stop) { if (bare) await freeze(); say("stopped on " + e.label); } else { say("FAILED: " + (e && e.message || e)); } }
   };
   // a clean save of its own: the frame's storage is this site's, so clear the game's keys first
   try { ["localStorage", "sessionStorage"].forEach(function (s) { Object.keys(window[s]).forEach(function (k) { if (/^(gravitron|smdg)/.test(k)) window[s].removeItem(k); }); }); } catch (e) { /* no storage */ }
