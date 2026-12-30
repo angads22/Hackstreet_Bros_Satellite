@@ -123,3 +123,10 @@ button, summary, .part, .card, .mode-card, .blip { touch-action: manipulation; -
 @media (max-width: 760px) and (max-height: 620px) {
   .workshop .vstrip, .workshop .part-picker > .preview { position: static; }
 }
+/* a phone held sideways, any width: nothing but the next button is pinned, or the cards would sit behind the preview */
+@media (max-height: 500px) {
+  .workshop .part-picker > .preview { position: static; height: auto; max-height: none; }
+  summary, .blip { min-width: 44px; min-height: 44px; }
+  summary { display: inline-flex; align-items: center; justify-content: center; }
+  .title-foot .btn.quiet, .title-foot .btn.quiet:not(:disabled):hover { min-height: 44px; }
+}
