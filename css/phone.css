@@ -34,6 +34,7 @@ button, summary, .part, .card, .mode-card, .blip { touch-action: manipulation; -
 @media (max-width: 760px), (max-height: 500px) {
   .foot .snd { min-height: 44px; }
   .check button.fix { min-width: 44px; min-height: 44px; }
+  .ask, .preview .ask { min-height: 44px; }
   .title-foot { bottom: calc(6px + var(--safe-b)); }
   .is-home .foot { bottom: calc(6px + var(--safe-b)); padding: 0 4px; }
 }
@@ -116,6 +117,8 @@ button, summary, .part, .card, .mode-card, .blip { touch-action: manipulation; -
 @media (max-width: 359px) {
   .workshop .shelf { grid-template-columns: minmax(0, 1fr); }
 }
+/* a small phone (iPhone SE): the Part 2 gauges scroll away, so the cards keep their room */
+@media (max-width: 760px) and (max-height: 720px) { .workshop .vstrip { position: static; } }
 /* a short screen (a small or turned phone): only the strip and the bars stay pinned */
 @media (max-width: 760px) and (max-height: 620px) {
   .workshop .vstrip, .workshop .part-picker > .preview { position: static; }

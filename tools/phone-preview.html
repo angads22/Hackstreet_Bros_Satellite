@@ -9,6 +9,7 @@
      ?w=390&h=844   the frame's size          ?notch=0   no notch or home bar
      ?run=part1     play Part 1 step 1 and measure every screen (part2: a paid contract; quick: a quick flight)
      ?stop=build    stop the run on that screen (map, build, built, review, mission, event, debrief, picker, workshop, rocket)
+     ?src=../../<other commit>/index.html   another copy of the game on the same site, to compare
      ?app=1         as the phone app shows it (no online entries, an ABOUT page)
      ?bare=1&scale=3   only the frame, scaled up, for store pictures (press a key or wait: the run still plays)
      It is a desktop browser in a small frame: it cannot show iOS Safari's own quirks. Try a real phone too. -->
@@ -130,7 +131,7 @@
   };
   // a clean save of its own: the frame's storage is this site's, so clear the game's keys first
   try { ["localStorage", "sessionStorage"].forEach(function (s) { Object.keys(window[s]).forEach(function (k) { if (/^(gravitron|smdg)/.test(k)) window[s].removeItem(k); }); }); } catch (e) { /* no storage */ }
-  f.src = "../index.html" + (q.get("app") === "1" ? "?app=1" : "");
+  f.src = (/^[\w.\/-]+$/.test(q.get("src") || "") && q.get("src").indexOf("//") < 0 ? q.get("src") : "../index.html") + (q.get("app") === "1" ? "?app=1" : "");
 })();
 </script>
 </body>
