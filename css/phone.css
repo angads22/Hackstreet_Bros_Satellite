@@ -45,7 +45,7 @@ button, summary, .part, .card, .mode-card, .blip { touch-action: manipulation; -
 /* ---- Build on a phone */
 @media (max-width: 760px) {
   /* one column whose rows can be pinned (a pinned grid item stays inside its own row; a flex item does not) */
-  .workshop { display: flex; flex-direction: column; gap: 8px; }
+  .workshop { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
   .workshop > .stack, .workshop > .stack > .panel:first-child:not(.preview) { display: contents; }
 
   /* 1. the bins: one strip, pinned at the top */
@@ -70,7 +70,7 @@ button, summary, .part, .card, .mode-card, .blip { touch-action: manipulation; -
   .workshop .bars .bar-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   /* Part 2: the three gauges in one slim row, pinned under the bars */
-  .workshop .vstrip { order: -4; position: sticky; top: calc(var(--safe-t) + var(--ph-bins, 60px) + var(--ph-bars, 62px)); z-index: 4; gap: 4px; padding-bottom: 4px; background: var(--bg); }
+  .workshop .vstrip { order: -4; align-self: stretch; position: sticky; top: calc(var(--safe-t) + var(--ph-bins, 60px) + var(--ph-bars, 62px)); z-index: 4; gap: 4px; padding-bottom: 4px; background: var(--bg); }
   .workshop .vgauge { padding: 2px 6px 4px; }
   .workshop .vg-top { font-size: 16px; gap: 0 4px; }
   .workshop .vg-state svg { width: 14px; height: 14px; }

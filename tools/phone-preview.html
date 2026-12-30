@@ -139,7 +139,7 @@
       if (!$(".big-title")) w.StarlineUI.home();
       await wait(1200); say("home"); measure("home");
       if (RUNS[run]) { say("running " + run); await RUNS[run](); say("finished " + run); }
-    } catch (e) { if (e && e.stop) { if (bare) await freeze(); say("stopped on " + e.label); } else { say("FAILED: " + (e && e.message || e)); } }
+    } catch (e) { if (e && e.stop) { if (bare) { await freeze(); window.scrollTo(0, 0); } say("stopped on " + e.label); } else { say("FAILED: " + (e && e.message || e)); } }
   };
   // a clean save of its own: the frame's storage is this site's, so clear the game's keys first
   try { ["localStorage", "sessionStorage"].forEach(function (s) { Object.keys(window[s]).forEach(function (k) { if (/^(gravitron|smdg)/.test(k)) window[s].removeItem(k); }); }); } catch (e) { /* no storage */ }
