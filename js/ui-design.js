@@ -2083,7 +2083,7 @@
       mini.hidden = !show;
       if (show) {
         mini.appendChild(mapSvg(true, screen));
-        mini.appendChild(el("span", { class: "minimap-key" }, [icon(screen), "MAP [M]"]));
+        mini.appendChild(el("span", { class: "minimap-key" }, [icon(screen), "MAP", el("span", { class: "key-hint", text: " [M]" })]));
       }
     }
   }
@@ -2220,7 +2220,7 @@
     if (nextTo && gps !== state.screen) nextTo = gps;
     var next = byId(PLACES, nextTo);
     return el("div", { class: "nav-row" }, [
-      button(["< ", "MAP [M]"], openMap, { aria: "MAP [M]: back to the base map" }),
+      button(["< ", "MAP", el("span", { class: "key-hint", text: " [M]" })], openMap, { aria: "MAP [M]: back to the base map" }),
       why || null,   // UIA (next-blocked-reason): one line saying what blocks the next stop; the button is never disabled by it
       next ? button(["GO TO " + next.name, " >"], function () { travel(nextTo); },
         { primary: true, disabled: !nextOk, aria: "Go to " + next.name.toLowerCase() }) : null
@@ -2686,10 +2686,18 @@
 
   // QUICK MODE (js/ui-online.js): the third card, one row: the kicker with the state line, the name and the button. Always
   // enabled (QUICK FLIGHT needs no server); it opens the QUICK MODE menu. Not drawn when js/ui-online.js is missing.
+  // APP: true inside the phone app (the App Store wrapper), or on any browser with ?app=1 in the address, to check it there.
+  // The app has no server yet, so it never shows a switched-off button, and it carries an ABOUT page (about.html).
+  function isApp() {
+    var C = window.Capacitor;
+    return !!(C && C.isNativePlatform && C.isNativePlatform()) || /[?&]app=1(&|$)/.test(window.location.search);
+  }
+
   function quickCard() {
     var O = window.StarlineOnline, M = STORY.modes.quick;
     if (!O || !O.showQuickMenu) return null;
-    return modeEntry("mode-quick", M, false, { plain: true, tag: el("span", { class: "mode-state", "data-key": "quick-state", text: O.quickState() }) },
+    if (isApp() && O.quickState() !== "ONLINE") M = { kicker: M.kicker, name: "QUICK FLIGHT", label: M.label };   // APP
+    return modeEntry("mode-quick", M, false, { plain: true, tag: isApp() && O.quickState() !== "ONLINE" ? null : el("span", { class: "mode-state", "data-key": "quick-state", text: O.quickState() }) },
       button([M.label, " >"], function () { O.showQuickMenu(); }, { primary: true, key: "quick-go", aria: M.label + ", " + M.kicker + ", " + M.name }));
   }
 
@@ -2708,6 +2716,7 @@
         el("p", { class: "tagline", text: "Design a satellite. Launch it. Learn why." }),
         el("nav", { class: "modes", "aria-label": "Game modes" }, [part1Card(part1Next), part2Card(!part1Next), quickCard()])   // QUICK MODE: the third card
       ]),
+      isApp() ? el("a", { class: "about-link", href: "about.html", "data-key": "about" }, "ABOUT & PRIVACY") : null,   // APP
       el("div", { class: "title-foot" }, [button("RESET EVERYTHING", twoStep("SURE? ERASE ALL", function () {
         // Everything the game saves: the stars, the Part 1 record and the comeback (a saved campaign).
         if (typeof resetProgress === "function") resetProgress();
@@ -3811,7 +3820,7 @@
     // Two parts, like the GO TO buttons inside a place: a long name wraps, and the key stays on the right.
     while (refs.enter.firstChild) refs.enter.removeChild(refs.enter.firstChild);
     refs.enter.appendChild(el("span", { text: canEnter ? "ENTER" : "GO TO " + byId(PLACES, next).name }));
-    refs.enter.appendChild(el("span", { text: "[E]" }));
+    refs.enter.appendChild(el("span", { class: "key-hint", text: "[E]" }));
     // Never disabled while walking: that would drop keyboard focus to the page.
     refs.enter.disabled = !!here && !openHere && here.id === next;
     setStep("map");
@@ -4245,6 +4254,7 @@
     // The era look: era("today") before a screen's pictures are drawn (the Part 2 screens), era() the era of the design in hand.
     era: function (name) { markEra("era", name); },
     assist: assist,
+    isApp: isApp,
     twoStep: twoStep,
     checkLabel: checkLabel,   // UIA: js/ui-verdict.js names a problem the way the readiness review does
     infoKnown: infoKnown,   // paid part information: true when this group ("sheet", "performance", "dossier") of the part may be shown

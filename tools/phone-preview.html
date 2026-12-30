@@ -9,6 +9,7 @@
      ?w=390&h=844   the frame's size          ?notch=0   no notch or home bar
      ?run=part1     play Part 1 step 1 and measure every screen (part2: a paid contract; quick: a quick flight)
      ?stop=build    stop the run on that screen (map, build, built, review, mission, event, debrief, picker, workshop, rocket)
+     ?app=1         as the phone app shows it (no online entries, an ABOUT page)
      ?bare=1&scale=3   only the frame, scaled up, for store pictures (press a key or wait: the run still plays)
      It is a desktop browser in a small frame: it cannot show iOS Safari's own quirks. Try a real phone too. -->
 <style>
@@ -45,7 +46,7 @@
   // A finger: the pointer events a touch screen sends, then the click. Fails when something else covers the spot.
   async function tap(sel, quiet) {
     var e = typeof sel === "string" ? await until(function () { return $(sel); }, 8000, sel) : sel, r = e.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > win().innerHeight) { e.scrollIntoView({ block: "center" }); await wait(60); r = e.getBoundingClientRect(); }
+    if (r.top < 0 || r.bottom > win().innerHeight - 110 || r.left < 0 || r.right > W) { e.scrollIntoView({ block: "center", inline: "center" }); await wait(60); r = e.getBoundingClientRect(); }
     var x = r.left + r.width / 2, y = r.top + r.height / 2, hit = doc().elementFromPoint(x, y);
     if (!quiet && !(hit && (e.contains(hit) || hit.contains(e)))) note("covered: " + sel + " by " + (hit ? hit.className || hit.tagName : "nothing"));
     ["pointerdown", "pointerup"].forEach(function (t) { e.dispatchEvent(new (win().PointerEvent)(t, { bubbles: true, pointerType: "touch", pointerId: 7, isPrimary: true, clientX: x, clientY: y })); });
@@ -118,7 +119,8 @@
   f.onload = async function () {
     f.onload = null;
     try {
-      var w = win(); w.addEventListener("error", function (e) { note("ERROR " + e.message); });
+      var w = win(); w.addEventListener("error", function (e) { if (!/ResizeObserver loop/.test(e.message)) note("ERROR " + e.message); });
+      var css = doc().createElement("style"); css.textContent = "*{scrollbar-width:none}"; doc().head.appendChild(css);   // a phone draws no scrollbars
       if (notch) { var st = doc().documentElement.style; st.setProperty("--safe-t", H > W ? "59px" : "0px"); st.setProperty("--safe-b", H > W ? "34px" : "21px"); if (W > H) { st.setProperty("--safe-l", "59px"); st.setProperty("--safe-r", "59px"); } }
       await until(function () { return $(".big-title") || $(".screen"); }, 10000, "the home page");
       if (!$(".big-title")) w.StarlineUI.home();
@@ -128,7 +130,7 @@
   };
   // a clean save of its own: the frame's storage is this site's, so clear the game's keys first
   try { ["localStorage", "sessionStorage"].forEach(function (s) { Object.keys(window[s]).forEach(function (k) { if (/^(gravitron|smdg)/.test(k)) window[s].removeItem(k); }); }); } catch (e) { /* no storage */ }
-  f.src = "../index.html";
+  f.src = "../index.html" + (q.get("app") === "1" ? "?app=1" : "");
 })();
 </script>
 </body>

@@ -28,6 +28,19 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 button, summary, .part, .card, .mode-card, .blip { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 @media (hover: none) { button, summary, .mode-card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
 
+/* keyboard hints ([M], [E]) are noise on a phone; the buttons keep their full names for a screen reader */
+@media (hover: none), (max-width: 760px) { .key-hint { display: none; } }
+/* controls that were under 44px tall */
+@media (max-width: 760px), (max-height: 500px) {
+  .foot .snd { min-height: 44px; }
+  .check button.fix { min-width: 44px; min-height: 44px; }
+  .title-foot { bottom: calc(6px + var(--safe-b)); }
+  .is-home .foot { bottom: calc(6px + var(--safe-b)); padding: 0 4px; }
+}
+/* ABOUT & PRIVACY: in the phone app only (js/ui-design.js, isApp) */
+.about-link { position: absolute; top: calc(6px + var(--safe-t)); left: var(--home-side); z-index: 3; display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px;
+  background: var(--space); color: var(--text-dim); font-size: 18px; }
+
 /* ---- Build on a phone */
 @media (max-width: 760px) {
   /* one column whose rows can be pinned (a pinned grid item stays inside its own row; a flex item does not) */
@@ -66,6 +79,10 @@ button, summary, .part, .card, .mode-card, .blip { touch-action: manipulation; -
   /* 3. the preview is compact and stays under the pinned rows; the satellite is small */
   .workshop .part-picker { order: -3; gap: 8px; }
   .workshop .part-picker > .preview { top: calc(var(--safe-t) + var(--ph-bins, 60px) + var(--ph-bars, 62px) + var(--ph-gauges, 0px)); height: clamp(92px, 15vh, 128px); padding: 6px 8px; }
+  /* what the tap changes comes first, the part's story after it; the card itself says TAP AGAIN TO ADD */
+  .workshop .part-picker > .preview > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .workshop .part-picker > .preview > .explainer { order: 5; }
+  .workshop .part-picker > .preview:has(> .preview-empty) { height: auto; }
   .workshop > .bench-col > .payout { order: -2; }
   .workshop > .stack > .panel + .panel { order: -1; }
   .workshop .bench { order: 0; gap: 4px; }
@@ -81,6 +98,12 @@ button, summary, .part, .card, .mode-card, .blip { touch-action: manipulation; -
   .workshop .shelf .part-stats, .workshop .shelf .part-note { font-size: 17px; overflow-wrap: anywhere; }
   .workshop .shelf .part-stat { white-space: normal; }
   .workshop .shelf .part-carry { font-size: 18px; }
+  .workshop .shelf .part-name { -webkit-hyphens: auto; hyphens: auto; }
+  /* Part 1's typewriter face is wider than the pixel one */
+  body[data-era="1958"] .workshop .shelf .part-name { font-size: 18px; line-height: 1.1; }
+  body[data-era="1958"] .workshop .shelf :is(.part-stats, .part-note) { font-size: 15px; }
+  body[data-era="1958"] .workshop .bars .bar-top { font-size: 15px; }
+  body[data-era="1958"] .workshop ~ .nav-row .btn { font-size: 16px; }
 
   /* 5. the next button: one row, and the page ends below it, so it never rests on a control */
   .workshop ~ .nav-row { gap: 4px 8px; padding: 6px 0 calc(6px + var(--safe-b)); }

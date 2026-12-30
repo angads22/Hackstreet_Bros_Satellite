@@ -1,0 +1,10 @@
+/* css/about.css — about.html, the phone app's ABOUT page: plain reading text in the game's own look. */
+.about { max-width: 720px; padding-top: var(--safe-t); padding-bottom: calc(40px + var(--safe-b)); }
+.about h1 { font-size: 34px; margin: 14px 0; color: var(--accent-ink); }
+.about h2 { font-size: 24px; margin: 26px 0 8px; color: var(--info-ink); }
+.about p, .about li { font-size: 22px; line-height: 1.25; }
+.about p + p { margin-top: 10px; }
+.about ul { margin: 0; padding-left: 22px; }
+.about li + li { margin-top: 8px; }
+.about .about-top { position: static; padding: 12px 0 0; }
+.about .btn { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
