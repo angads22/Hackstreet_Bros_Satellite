@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRAVITRON phone preview</title>
+<!-- A desk check of the phone layout, not part of the game: the real index.html in a phone-sized frame, with a notch and a
+     home bar, driven by finger taps. Serve the repo (python3 -m http.server) and open /tools/phone-preview.html.
+     ?w=390&h=844   the frame's size          ?notch=0   no notch or home bar
+     ?run=part1     play Part 1 step 1 and measure every screen (part2: a paid contract; quick: a quick flight)
+     ?stop=build    stop the run on that screen (map, build, built, review, mission, event, debrief, picker, workshop, rocket)
+     ?src=../../<other commit>/index.html   another copy of the game on the same site, to compare
+     ?app=1         as the phone app shows it (no online entries, an ABOUT page)
+     ?bare=1&scale=3   only the frame, scaled up, for store pictures: with ?stop= the picture freezes there (?after=2000 waits
+                    first, ms), and the keys 1, 2, 3 jump down one window height, to take a tall picture in tiles
+     It is a desktop browser in a small frame: it cannot show iOS Safari's own quirks. Try a real phone too. -->
+<style>
+  body { margin: 0; background: #333; scrollbar-width: none; color: #eee; font: 14px/1.4 monospace; }
+  html { scrollbar-width: none; }
+  #side { position: absolute; left: 0; top: 0; padding: 12px; box-sizing: border-box; }
+  #box { position: absolute; top: 0; overflow: hidden; }
+  iframe { border: 0; display: block; background: #0b0f16; transform-origin: 0 0; }
+  table { border-collapse: collapse; } td, th { border: 1px solid #777; padding: 2px 6px; text-align: left; vertical-align: top; }
+  .bad { color: #ff9a80; }
+</style>
+</head>
+<body>
+<div id="box"><iframe id="f" title="GRAVITRON at phone size"></iframe></div>
+<div id="side">
+  <p id="state">loading</p>
+  <table><thead><tr><th>screen</th><th>screens tall</th><th>sideways px</th><th>under 44px</th><th>cut off</th></tr></thead><tbody id="out"></tbody></table>
+  <pre id="errs"></pre>
+</div>
+<script>
+(function () {
+  "use strict";
+  var q = new URLSearchParams(location.search), W = +(q.get("w") || 390), H = +(q.get("h") || 844), S = +(q.get("scale") || 1), bare = q.get("bare") === "1";
+  var notch = q.get("notch") !== "0", stop = q.get("stop") || "", run = q.get("run") || "";
+  var f = document.getElementById("f"), box = document.getElementById("box"), side = document.getElementById("side");
+  f.width = W; f.height = H; f.style.transform = "scale(" + S + ")";
+  box.style.width = W * S + "px"; box.style.height = H * S + "px";
+  if (bare) side.hidden = true; else { box.style.left = "0"; side.style.left = W * S + 16 + "px"; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function doc() { return f.contentDocument; }
+  function win() { return f.contentWindow; }
+  function $(s) { return doc().querySelector(s); }
+  function say(t) { document.getElementById("state").textContent = t; }
+  async function until(fn, ms, what) { var t = Date.now(); while (Date.now() - t < (ms || 8000)) { var v = fn(); if (v) return v; await wait(50); } throw new Error("waited for " + what); }
+  // A finger: the pointer events a touch screen sends, then the click. Fails when something else covers the spot.
+  async function tap(sel, quiet) {
+    var e = typeof sel === "string" ? await until(function () { return $(sel); }, 8000, sel) : sel, r = e.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > win().innerHeight - 110 || r.left < 0 || r.right > W) { e.scrollIntoView({ block: "center", inline: "center" }); await wait(60); r = e.getBoundingClientRect(); }
+    var x = r.left + r.width / 2, y = r.top + r.height / 2, hit = doc().elementFromPoint(x, y);
+    if (!quiet && !(hit && (e.contains(hit) || hit.contains(e)))) note("covered: " + sel + " by " + (hit ? hit.className || hit.tagName : "nothing"));
+    ["pointerdown", "pointerup"].forEach(function (t) { e.dispatchEvent(new (win().PointerEvent)(t, { bubbles: true, pointerType: "touch", pointerId: 7, isPrimary: true, clientX: x, clientY: y })); });
+    e.click(); await wait(120);
+  }
+  function note(t) { document.getElementById("errs").textContent += t + "\n"; }
+  function seen(e) { var r = e.getBoundingClientRect(), c = win().getComputedStyle(e); return r.width > 1 && r.height > 1 && c.visibility !== "hidden" && c.opacity !== "0"; }
+  function name(e) { return e.getAttribute("data-key") || e.id || e.getAttribute("aria-label") || (e.textContent || "").trim().slice(0, 24) || e.tagName; }
+  function measure(label) {
+    var d = doc(), vw = win().innerWidth, vh = win().innerHeight, page = d.documentElement;
+    var small = [], cut = [];
+    d.querySelectorAll("button, a[href], summary, input").forEach(function (e) {
+      if (!seen(e)) return;
+      var r = e.getBoundingClientRect(), w = r.width, h = r.height;
+      ["::before", "::after"].forEach(function (p) { var c = win().getComputedStyle(e, p); if (c.position === "absolute" && c.content !== "none") { w = Math.max(w, parseFloat(c.width) || 0); h = Math.max(h, parseFloat(c.height) || 0); } });
+      if (w < 43.5 || h < 43.5) small.push(name(e) + " " + Math.round(w) + "x" + Math.round(h));
+    });
+    d.querySelectorAll("#app *, .topbar *").forEach(function (e) {
+      if (!seen(e) || e.closest("svg, .bins, .launch-show")) return;
+      var r = e.getBoundingClientRect();
+      if (r.right > vw + 1 || r.left < -1) { if (cut.length < 6) cut.push(name(e) + " " + Math.round(r.left) + ".." + Math.round(r.right)); }
+      else if (e.children.length === 0 && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && win().getComputedStyle(e).overflow !== "visible" && e.clientHeight > 2) { if (cut.length < 6) cut.push("text: " + name(e)); }
+    });
+    var row = document.createElement("tr");
+    [label, (page.scrollHeight / vh).toFixed(2), Math.max(0, page.scrollWidth - vw), small.join(", "), cut.join(", ")].forEach(function (t, i) {
+      var c = document.createElement("td"); c.textContent = t; if ((i === 2 && +t > 0) || (i > 2 && t)) c.className = "bad"; row.appendChild(c); });
+    document.getElementById("out").appendChild(row);
+    if (stop === label) throw { stop: true, label: label };
+  }
+  function head(t) { return until(function () { var h = $(".screen-head h1"); return h && h.textContent.indexOf(t) >= 0; }, 25000, t); }
+  async function beats() { for (var i = 0; i < 40; i++) { if ($('[data-key="offer-refuse"]')) await tap('[data-key="offer-refuse"]', true); else if ($(".intro")) { if (i === 0) measure("story"); await tap(".intro .btn.primary", true); } else return; await wait(150); } }
+  async function part(bin, id) {
+    await tap('[data-key="bin-' + bin + '"]');
+    if (!$('[data-key="part-' + id + '"]')) await tap('[data-key="later-' + bin + '"]');
+    await tap('[data-key="part-' + id + '"]');
+    if (id === "scintillation-counter" || id === "cosmic-ray-counter") { await wait(700); measure("preview"); }
+    await tap('[data-key="part-' + id + '"]');
+    if ($('[data-key="part-' + id + '"]').getAttribute("aria-pressed") !== "true") note("not added: " + id);
+  }
+  async function fly() {
+    await tap(".launch-control .btn.big, .btn.big"); await wait(1500); measure("launch"); var show = $(".launch-show"); if (show && q.get("skip") !== "0") show.click();
+    await head("MISSION"); await wait(700); measure("mission"); await tap('button[aria-label="Fast forward"]');
+    var asked = false;
+    for (var i = 0; i < 900; i++) {
+      var h = $(".screen-head h1"); if (h && h.textContent.indexOf("DEBRIEF") >= 0) break;
+      var c = $('[role="alertdialog"] .choices .btn'); if (c) { if (!asked) { await wait(500); measure("event"); asked = true; } await tap(c, true); }
+      await wait(60);
+    }
+    await wait(1800); measure("debrief"); var det = $('[data-key="debrief-details"]'); if (det) { det.open = true; await wait(200); measure("debrief, details"); }
+  }
+  var PARTS1 = [["structure", "explorer-body"], ["attitude", "spin-stabilised"], ["instrument", "cosmic-ray-counter"], ["comms", "minitrack-beacon"], ["computer", "command-timer"], ["power", "silicon-cells"]];
+  var PARTS2 = [["structure", "drum-body"], ["attitude", "spin-stabilised"], ["instrument", "scintillation-counter"], ["instrument", "oso-xray-spectrometer"], ["power", "solar-small"], ["power", "mercury-battery"], ["comms", "radio-uhf"], ["computer", "obc-basic"]];
+  async function build(parts) { await head("BUILD"); await wait(400); measure("build"); for (var i = 0; i < parts.length; i++) await part(parts[i][0], parts[i][1]); await wait(700); win().scrollTo(0, 0); await wait(100); measure("built"); }
+  var RUNS = {
+    part1: async function () {
+      await tap('[data-key="part1-go"]'); await beats(); await head("BASE MAP"); await wait(500); measure("map");
+      await tap('[data-key="blip-build"]'); await build(PARTS1);
+      await tap(".nav-row .btn.primary"); await head("READINESS"); await wait(700); measure("review"); await fly();
+    },
+    part2: async function () {
+      var w = win(), real = w.newComeback; w.newComeback = function (t, s) { return real(t, s === undefined ? 20 : s); };
+      await tap('[data-key="part2-go"]'); await wait(400); measure("picker"); await tap('[data-key="level-standard"]'); await beats(); await head("WORKSHOP"); await wait(500); measure("workshop");
+      await tap('[data-key="fly-solar"]'); await head("BASE MAP"); await wait(300); await tap('[data-key="blip-orbit"]'); await head("ORBIT"); await wait(300); measure("orbit");
+      var o = $('button[data-key="orbit-leo"]:not([disabled])'); if (o) await tap(o); await tap(".nav-row .btn.primary"); await build(PARTS2);
+      await tap(".nav-row .btn.primary"); await head("LAUNCH VEHICLE"); await wait(500); measure("rocket"); await tap('[data-key="rocket-rideshare"]');
+      await tap(".nav-row .btn.primary"); await head("READINESS"); await wait(700); measure("review"); await fly();
+    },
+    quick: async function () { await tap('.mode-card.quick .btn'); await wait(500); measure("quick menu"); await tap(".quick-menu .btn"); await wait(700); measure("quick job"); }
+  };
+  async function freeze() {
+    await wait(+(q.get("after") || 0));
+    var w = win(), last = w.setTimeout(function () { }, 0);   // every timer the game has running stops here
+    for (var i = 0; i <= last; i++) { w.clearTimeout(i); w.clearInterval(i); }
+    w.requestAnimationFrame = w.setTimeout = w.setInterval = function () { return 0; };
+    var st = doc().createElement("style"); st.textContent = "*, *::before, *::after { animation-play-state: paused !important; transition: none !important; }"; doc().head.appendChild(st);
+    await wait(300);
+  }
+  function jump(e) { if (bare && /^[1-9]$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); window.scrollTo(0, (e.key - 1) * window.innerHeight); } }
+  window.addEventListener("keydown", jump, true);
+  f.onload = async function () {
+    f.onload = null;
+    try {
+      var w = win(); w.addEventListener("keydown", jump, true);
+      if (S > 1) Object.defineProperty(w, "devicePixelRatio", { value: S, configurable: true });   // the pictures are drawn as sharp as the type
+      w.addEventListener("error", function (e) { if (!/ResizeObserver loop/.test(e.message)) note("ERROR " + e.message); });
+      var css = doc().createElement("style"); css.textContent = "*{scrollbar-width:none}"; doc().head.appendChild(css);   // a phone draws no scrollbars
+      if (notch) { var st = doc().documentElement.style; st.setProperty("--safe-t", H > W ? "59px" : "0px"); st.setProperty("--safe-b", H > W ? "34px" : "21px"); if (W > H) { st.setProperty("--safe-l", "59px"); st.setProperty("--safe-r", "59px"); } }
+      await until(function () { return $(".big-title") || $(".screen"); }, 10000, "the home page");
+      if (!$(".big-title")) w.StarlineUI.home();
+      await wait(1200); say("home"); measure("home");
+      if (RUNS[run]) { say("running " + run); await RUNS[run](); say("finished " + run); }
+    } catch (e) { if (e && e.stop) { if (bare) { await freeze(); window.scrollTo(0, 0); } say("stopped on " + e.label); } else { say("FAILED: " + (e && e.message || e)); } }
+  };
+  // a clean save of its own: the frame's storage is this site's, so clear the game's keys first
+  try { ["localStorage", "sessionStorage"].forEach(function (s) { Object.keys(window[s]).forEach(function (k) { if (/^(gravitron|smdg)/.test(k)) window[s].removeItem(k); }); }); } catch (e) { /* no storage */ }
+  f.src = (/^[\w.\/-]+$/.test(q.get("src") || "") && q.get("src").indexOf("//") < 0 ? q.get("src") : "../index.html") + (q.get("app") === "1" ? "?app=1" : "");
+})();
+</script>
+</body>
+</html>

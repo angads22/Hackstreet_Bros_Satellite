@@ -4,6 +4,15 @@ What each version of the game holds, newest first. `SPEC.md` ("Versions and chan
 
 ## Unreleased
 
+### Added
+
+- **A phone layout for Build.** Up to 760px wide the parts bins are one strip you swipe, and it stays on screen with the four bars and (Part 2) the three gauges, so you see what a tap did without scrolling. The part cards are two columns, and a first tap leads with what the part changes. This finishes the layout saved on `modes/v21-phone-wip`. (`css/phone.css`)
+- **Room for a notch and a home bar,** no zoom on a double tap, buttons of at least 44px, and no [M] and [E] key hints on a phone. Held sideways, Build's preview no longer covers the part cards.
+- **`tools/phone-preview.html`:** the game in a phone-sized frame on a computer, played by taps, with every screen measured.
+- **An app mode for the iPhone app** (or `?app=1` in the address): with no server set, the online entries are left out instead of shown switched off, and the title screen links to `about.html` (credits, data sources, privacy).
+
+A screen wider than 760px looks and works as before.
+
 ## 2.3 (November 16, 2026)
 
 Version 2.3 is a hardening release for the team's host. Touring the game under the host's strict content policy found that the map and the portraits would break there; that is fixed, and so are the two buttons that did nothing in its sandboxed frame.

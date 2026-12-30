@@ -124,12 +124,13 @@
   // The menu: QUICK FLIGHT always; 1V1 DUEL and LEADERBOARD when online is on, else disabled under the one-line reason.
   function showQuickMenu() {
     var st = status(), off = !st.on, best = bestScore();
+    var app = off && UI.isApp && UI.isApp();   // APP: with no server the phone app leaves the two online entries out
     var children = [el("div", { class: "quick-menu", "data-key": "quick-menu" }, [
       UI.button(["QUICK FLIGHT", " >"], function () { startQuick(); }, { primary: true, key: "quick-flight" }),
-      UI.button("1V1 DUEL", function () { showDuel(); }, { disabled: off, key: "online-duel" }),
-      UI.button("LEADERBOARD", function () { showLeaderboard(); }, { disabled: off, key: "online-leaderboard" })
+      app ? null : UI.button("1V1 DUEL", function () { showDuel(); }, { disabled: off, key: "online-duel" }),
+      app ? null : UI.button("LEADERBOARD", function () { showLeaderboard(); }, { disabled: off, key: "online-leaderboard" })
     ])];
-    if (off) children.push(el("p", { class: "online-msg", "data-key": "online-reason", text: "ONLINE OFF · " + st.reason }));
+    if (off && !app) children.push(el("p", { class: "online-msg", "data-key": "online-reason", text: "ONLINE OFF · " + st.reason }));
     if (best > 0) children.push(el("p", { class: "online-you", "data-key": "quick-best-menu", text: "BEST " + num(best, 0) }));
     return open("quick-menu", "QUICK MODE", "PICK ONE", children, null, { status: "QUICK MODE" });
   }

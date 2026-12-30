@@ -1,0 +1,133 @@
+/* css/phone.css — PHONE: the notch and home bar of a full-screen phone app, touch behaviour, and the Build screen on a
+   phone (up to 760px wide). On a desktop browser the insets are 0 and the touch rules do nothing, so it looks as before.
+   BUILD, up to 760px wide:
+   The bins are one strip that scrolls sideways inside itself; the four bars (and the Part 2 gauges) stay pinned under
+   it, so a tap's effect is always in view; the shelf is two columns; the next button is one row. The pinned rows'
+   heights come from js/ui-design.js (phoneBuild) as --ph-bins, --ph-bars and --ph-gauges. Flat: no gradient, no shadow.
+   No new motion: nothing here animates. */
+
+/* ---- the notch, the rounded corners and the home bar (viewport-fit=cover in index.html); all 0px on a desktop browser */
+:root { --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px); }
+/* what scrolls under the clock stays readable: a strip in the page colour, as tall as the inset (no height without one) */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-t); z-index: 7; background: var(--bg); pointer-events: none; }
+body.is-home::before { display: none; }
+.wrap { padding-left: max(16px, var(--safe-l)); padding-right: max(16px, var(--safe-r)); }
+.is-home .wrap { padding: 0; }
+.topbar { padding-top: calc(6px + var(--safe-t)); }
+.nav-row { padding-bottom: calc(8px + var(--safe-b)); }
+.is-home .topbar { top: calc(16px + var(--safe-t)); padding: 0; }
+.is-home .foot { bottom: calc(16px + var(--safe-b)); }
+.title-foot { bottom: calc(12px + var(--safe-b)); }
+.title { padding-top: calc(clamp(28px, 6vh, 80px) + var(--safe-t)); padding-bottom: calc(76px + var(--safe-b)); }
+@media (max-aspect-ratio: 23/20) { .title { padding-bottom: calc(64px + var(--safe-b)); } }
+.launch-show { padding: calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b)); }
+
+/* ---- touch: no double-tap zoom (a part card is tapped twice), no grey flash, no text selection on a control, and the
+        type keeps its size when the phone turns */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, summary, .part, .card, .mode-card, .blip { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (hover: none) { button, summary, .mode-card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+
+/* keyboard hints ([M], [E]) are noise on a phone; the buttons keep their full names for a screen reader */
+@media (hover: none), (max-width: 760px) { .key-hint, .keys-box { display: none; } }
+/* controls that were under 44px tall */
+@media (max-width: 760px), (max-height: 500px) {
+  .foot .snd { min-height: 44px; }
+  .check button.fix { min-width: 44px; min-height: 44px; }
+  .ask, .preview .ask { min-height: 44px; }
+  .title-foot { bottom: calc(6px + var(--safe-b)); }
+  .is-home .foot { bottom: calc(6px + var(--safe-b)); padding: 0 4px; }
+}
+/* ABOUT & PRIVACY: in the phone app only (js/ui-design.js, isApp) */
+.about-link { position: absolute; top: calc(6px + var(--safe-t)); left: var(--home-side); z-index: 3; display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px;
+  background: var(--space); color: var(--text-dim); font-size: 18px; }
+
+/* ---- Build on a phone */
+@media (max-width: 760px) {
+  /* one column whose rows can be pinned (a pinned grid item stays inside its own row; a flex item does not) */
+  .workshop { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  .workshop > .stack, .workshop > .stack > .panel:first-child:not(.preview) { display: contents; }
+
+  /* 1. the bins: one strip, pinned at the top */
+  body .workshop > .bins { order: -6; position: sticky; top: var(--safe-t); z-index: 5; flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 6px;
+    align-self: stretch; width: 100%; min-width: 0; max-height: none; margin: 0; padding: 6px 0; border: 0; clip-path: none; background: var(--bg); background-image: none;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .workshop > .bins::-webkit-scrollbar { display: none; }
+  .workshop > .bins > h2, .workshop > .stack > .panel:first-child > h2:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .workshop > .bins .bin { flex: 0 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "icon sub" "name name";
+    align-items: center; gap: 2px 6px; min-width: 44px; min-height: 48px; padding: 3px 8px; scroll-snap-align: center; }
+  .workshop > .bins .bin > svg { grid-area: icon; width: 22px; height: 22px; }
+  .workshop > .bins .bin-text { display: contents; }
+  .workshop > .bins .bin-name { grid-area: name; font-size: 17px; white-space: nowrap; }
+  .workshop > .bins .bin-sub { grid-area: sub; font-size: 16px; white-space: nowrap; }
+
+  /* 2. the four bars, 2x2 and slim, pinned under the strip; a bar's note is still read out */
+  .workshop .bars { order: -5; position: sticky; top: calc(var(--safe-t) + var(--ph-bins, 60px)); z-index: 4; gap: 4px 12px; margin: 0; padding: 2px 0 6px; background: var(--bg); }
+  .workshop .bars .bar-top { flex-wrap: wrap; justify-content: space-between; gap: 0 6px; font-size: 17px; }
+  .workshop .bars .bar-top > span { white-space: nowrap; }
+  .workshop .bars .bar-name svg { width: 16px; height: 16px; }
+  .workshop .bars .bar-track { height: 6px; margin-top: 2px; }
+  .workshop .bars .bar-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* Part 2: the three gauges in one slim row, pinned under the bars */
+  .workshop .vstrip { order: -4; align-self: stretch; position: sticky; top: calc(var(--safe-t) + var(--ph-bins, 60px) + var(--ph-bars, 62px)); z-index: 4; gap: 4px; padding-bottom: 4px; background: var(--bg); }
+  .workshop .vgauge { padding: 2px 6px 4px; }
+  .workshop .vg-top { font-size: 16px; gap: 0 4px; }
+  .workshop .vg-state svg { width: 14px; height: 14px; }
+  .workshop .vg-track { height: 6px; margin-top: 2px; }
+  .workshop .vg-num { margin-top: 2px; font-size: 15px; line-height: 1; }
+
+  /* 3. the preview is compact and stays under the pinned rows; the satellite is small */
+  .workshop .part-picker { order: -3; gap: 8px; }
+  .workshop .part-picker > .preview { top: calc(var(--safe-t) + var(--ph-bins, 60px) + var(--ph-bars, 62px) + var(--ph-gauges, 0px)); height: clamp(92px, 15vh, 128px); padding: 6px 8px; }
+  /* what the tap changes comes first, the part's story after it; the card itself says TAP AGAIN TO ADD */
+  .workshop .part-picker > .preview > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .workshop .part-picker > .preview > .explainer { order: 5; }
+  .workshop .part-picker > .preview:has(> .preview-empty) { height: auto; }
+  .workshop > .bench-col > .payout { order: -2; }
+  .workshop > .stack > .panel + .panel { order: -1; }
+  .workshop .bench { order: 0; gap: 4px; }
+  .workshop .bench canvas.sat { max-height: 18vh; }
+  .workshop > .stack > .panel:first-child > * { order: 1; }
+  .workshop > .stack > .panel:first-child > .bars { order: -5; }
+
+  /* 4. the part cards: two columns where they fit (from 360px), each card a 44px target or taller */
+  .workshop .part-picker > .panel { padding: 8px; }
+  .workshop .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .workshop .shelf .part { min-width: 0; min-height: 44px; padding: 6px 8px; }
+  .workshop .shelf .part-name { font-size: 21px; overflow-wrap: anywhere; }
+  .workshop .shelf .part-stats, .workshop .shelf .part-note { font-size: 17px; overflow-wrap: anywhere; }
+  .workshop .shelf .part-stat { white-space: normal; }
+  .workshop .shelf .part-carry { font-size: 18px; }
+  .workshop .shelf .part-name { -webkit-hyphens: auto; hyphens: auto; }
+  /* Part 1's typewriter face is wider than the pixel one */
+  body[data-era="1958"] .workshop .shelf .part-name { font-size: 18px; line-height: 1.1; }
+  body[data-era="1958"] .workshop .shelf :is(.part-stats, .part-note) { font-size: 15px; }
+  body[data-era="1958"] .workshop .bars .bar-top { font-size: 15px; }
+  body[data-era="1958"] .workshop ~ .nav-row .btn { font-size: 16px; }
+
+  /* 5. the next button: one row, and the page ends below it, so it never rests on a control */
+  .workshop ~ .nav-row { gap: 4px 8px; padding: 6px 0 calc(6px + var(--safe-b)); }
+  .workshop ~ .nav-row .btn { flex: 0 0 auto; padding-left: 10px; padding-right: 10px; font-size: 18px; }
+  .workshop ~ .nav-row .btn.primary { flex: 1 1 auto; min-width: 0; }
+  .workshop ~ .nav-row .next-why { font-size: 18px; }
+  .workshop { padding-bottom: 12px; }
+}
+/* narrower than 360px: one column of cards */
+@media (max-width: 359px) {
+  .workshop .shelf { grid-template-columns: minmax(0, 1fr); }
+}
+/* a small phone (iPhone SE): the Part 2 gauges scroll away, so the cards keep their room */
+@media (max-width: 760px) and (max-height: 720px) { .workshop .vstrip { position: static; } }
+/* a short screen (a small or turned phone): only the strip and the bars stay pinned */
+@media (max-width: 760px) and (max-height: 620px) {
+  .workshop .vstrip, .workshop .part-picker > .preview { position: static; }
+}
+/* a phone held sideways, any width: nothing but the next button is pinned, or the cards would sit behind the preview */
+@media (max-height: 500px) {
+  .workshop .part-picker > .preview { position: static; height: auto; max-height: none; }
+  .about-link { left: auto; right: calc(var(--home-side) + 140px); }
+  summary, .blip { min-width: 44px; min-height: 44px; }
+  summary { display: inline-flex; align-items: center; justify-content: center; }
+  .title-foot .btn.quiet, .title-foot .btn.quiet:not(:disabled):hover { min-height: 44px; }
+}
