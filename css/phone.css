@@ -29,7 +29,7 @@ button, summary, .part, .card, .mode-card, .blip { touch-action: manipulation; -
 @media (hover: none) { button, summary, .mode-card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
 
 /* keyboard hints ([M], [E]) are noise on a phone; the buttons keep their full names for a screen reader */
-@media (hover: none), (max-width: 760px) { .key-hint { display: none; } }
+@media (hover: none), (max-width: 760px) { .key-hint, .keys-box { display: none; } }
 /* controls that were under 44px tall */
 @media (max-width: 760px), (max-height: 500px) {
   .foot .snd { min-height: 44px; }
@@ -126,6 +126,7 @@ button, summary, .part, .card, .mode-card, .blip { touch-action: manipulation; -
 /* a phone held sideways, any width: nothing but the next button is pinned, or the cards would sit behind the preview */
 @media (max-height: 500px) {
   .workshop .part-picker > .preview { position: static; height: auto; max-height: none; }
+  .about-link { left: auto; right: calc(var(--home-side) + 140px); }
   summary, .blip { min-width: 44px; min-height: 44px; }
   summary { display: inline-flex; align-items: center; justify-content: center; }
   .title-foot .btn.quiet, .title-foot .btn.quiet:not(:disabled):hover { min-height: 44px; }
