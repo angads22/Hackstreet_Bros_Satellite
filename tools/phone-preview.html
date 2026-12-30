@@ -121,9 +121,11 @@
   };
   async function freeze() {
     await wait(+(q.get("after") || 0));
-    win().requestAnimationFrame = function () { return 0; };
+    var w = win(), last = w.setTimeout(function () { }, 0);   // every timer the game has running stops here
+    for (var i = 0; i <= last; i++) { w.clearTimeout(i); w.clearInterval(i); }
+    w.requestAnimationFrame = w.setTimeout = w.setInterval = function () { return 0; };
     var st = doc().createElement("style"); st.textContent = "*, *::before, *::after { animation-play-state: paused !important; transition: none !important; }"; doc().head.appendChild(st);
-    await wait(200);
+    await wait(300);
   }
   function jump(e) { if (bare && /^[1-9]$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); window.scrollTo(0, (e.key - 1) * window.innerHeight); } }
   window.addEventListener("keydown", jump, true);

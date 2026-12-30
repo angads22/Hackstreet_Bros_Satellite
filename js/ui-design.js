@@ -2220,7 +2220,7 @@
     if (nextTo && gps !== state.screen) nextTo = gps;
     var next = byId(PLACES, nextTo);
     return el("div", { class: "nav-row" }, [
-      button(["< ", el("span", null, ["MAP", el("span", { class: "key-hint", text: " [M]" })])], openMap, { aria: "MAP [M]: back to the base map" }),
+      button([el("span", null, ["< ", "MAP", el("span", { class: "key-hint", text: " [M]" })])], openMap, { aria: "MAP [M]: back to the base map" }),
       why || null,   // UIA (next-blocked-reason): one line saying what blocks the next stop; the button is never disabled by it
       next ? button(["GO TO " + next.name, " >"], function () { travel(nextTo); },
         { primary: true, disabled: !nextOk, aria: "Go to " + next.name.toLowerCase() }) : null
